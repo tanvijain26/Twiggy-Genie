@@ -2,9 +2,11 @@ import { readFileSync, existsSync } from 'fs';
 import path from 'path';
 
 const __dirname = path.resolve();
-const DATA_DIR = existsSync(path.join(__dirname, 'data', 'restaurants.json'))
-  ? path.join(__dirname, 'data')
-  : path.join(__dirname, '..', 'data');
+const DATA_DIR = existsSync(path.join(__dirname, '..', 'data', 'restaurants.json'))
+  ? path.join(__dirname, '..', 'data')
+  : (existsSync(path.join(__dirname, 'data', 'restaurants.json'))
+      ? path.join(__dirname, 'data')
+      : path.join(process.cwd(), 'data'));
 
 function readJson(file) {
   return JSON.parse(readFileSync(path.join(DATA_DIR, file), 'utf8'));
