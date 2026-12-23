@@ -2,8 +2,9 @@ import { readFileSync, existsSync } from 'fs';
 import path from 'path';
 
 const __dirname = path.resolve();
-
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const DATA_DIR = existsSync(path.join(__dirname, 'data', 'restaurants.json'))
+  ? path.join(__dirname, 'data')
+  : path.join(__dirname, '..', 'data');
 
 function readJson(file) {
   return JSON.parse(readFileSync(path.join(DATA_DIR, file), 'utf8'));
@@ -65,12 +66,15 @@ export default async function handler(req, res) {
     if (tk) user = users.find(x => x.id === tk.user_id);
   }
 
-  const body = req.method === 'GET' ? undefined : await new Promise(r => {
-    let d = '';
-    req.on('data', c => d += c);
-    req.on('end', () => r(d ? JSON.parse(d) : {}));
-    req.on('error', () => r({}));
-  });
+  let body = req.method === 'GET' ? undefined : (req.body || {});
+  if (req.method !== 'GET' && (!body || Object.keys(body).length === 0)) {
+    body = await new Promise(r => {
+      let d = '';
+      req.on('data', c => d += c);
+      req.on('end', () => { try { r(d ? JSON.parse(d) : {}); } catch(e){ r({}); } });
+      req.on('error', () => r({}));
+    });
+  }
 
   function json(status, obj) {
     res.status(status).json(obj);
